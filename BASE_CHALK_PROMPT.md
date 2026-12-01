@@ -542,8 +542,7 @@ if __name__ == "__main__":
 | `json_match` | JSON documents agree | `paths=["intent", "user.id"]` → share of agreeing paths |
 | `numeric_close` | numbers agree | `tolerance`, `relative` |
 | `embedding_similarity` | same meaning | `model` (default `text-embedding-3-small`), `base_url`, `api_key` |
-| `llm_judge` | a quality described by a pydantic model | see below |
-| `jev` | label chosen by a model, escalated when unsure | see below |
+| `llm_judge` | a rubric-based grade from a chat model | see below |
 | `sql` | Chalk SQL expression over row columns | deploys nothing |
 
 Defaults: `inputs=("output", "expected")` for two-column scorers, `("output",)` for `regex_match` and `json_valid`. Extra kwargs go to `@chalkcompute.function` (image, resources, retries).
@@ -558,13 +557,6 @@ class TraceQuality(BaseModel):
 judge = chalkcompute.scorers.llm_judge(TraceQuality, model="openai/gpt-5", instructions="Grade the agent's login attempt.",
                                        inputs=("output",))
 # deploys as "trace-quality"; with no api_key/base_url it calls the Model Gateway as the environment
-
-intent_judge = chalkcompute.scorers.jev(
-    labels={"correct": 1.0, "partial": 0.5, "wrong": 0.0},
-    rubric="correct: ...; partial: ...; wrong: anything else.",
-    model="openai/gpt-5-mini", fallback_model="openai/gpt-5", threshold=0.9,
-    inputs=("message", "output"), name="intent-judge",
-)
 
 answered = chalkcompute.scorers.sql("answered", '''CASE WHEN "output" IS NOT NULL AND "output" <> '' THEN 1.0 ELSE 0.0 END''')
 ```
